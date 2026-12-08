@@ -82,6 +82,27 @@ describe("IR fidelity", () => {
     assert.equal(b?.["text"], undefined);
   });
 
+  it("lowers entity columns with annotations bound to the next column", () => {
+    const model = slice(
+      compileProduct(
+        '  module m {\n    model {\n      @entity Vehicle {\n        table: "vehicles",\n        @@pk\n        id: uuid,\n        @@nullable\n        status: VehicleStatus,\n        vin: string,\n      }\n    }\n  }',
+      ),
+      "m.model.json",
+    )["model"] as { body: Json[] };
+
+    const entity = model.body.find((item) => item["tag"] === "entity");
+    assert.equal(entity?.["name"], "Vehicle");
+    assert.equal(entity?.["table"], "vehicles", "declared field stays a host property");
+    assert.deepEqual(
+      (entity?.["fields"] as Json[]).map((f) => [f["name"], f["type"], f["modifierTags"]]),
+      [
+        ["id", "UUID", ["pk"]],
+        ["status", "VehicleStatus", ["nullable"]],
+        ["vin", "STRING", undefined],
+      ],
+    );
+  });
+
   it("keys modifier shorthand by modifier name so @@input and @@output never collide", () => {
     const body = serviceBody(
       compileProduct(

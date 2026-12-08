@@ -54,6 +54,11 @@ export function boundLeafBodyToObject(items: readonly BoundTreeItem[]): Writable
   return object;
 }
 
+/** Writes one `name: value` field line onto a host object. */
+export function appendBodyFieldLine(object: WritableRecord, item: FieldLineNode): void {
+  appendBodyField(object, item);
+}
+
 function appendBodyField(object: WritableRecord, item: BodyFieldItem): void {
   if (item.kind !== SyntaxNodeKind.FieldLine) return;
   if (item.required || item.value === undefined) return;

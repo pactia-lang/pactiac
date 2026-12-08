@@ -20,6 +20,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
   - Macro prose carries `macro: <name>`.
   - Macro fields lower to `modifiers.<macro>.<field>`.
   - The next host lists the macros applied to it in `macros: [...]`.
+- **Entity columns.**
+  - `@entity` bodies lower to `fields[]` again; with the published kernel they came out as flat `name: type` keys, because `@entity` declares optional `table`/`schema`. Declared fields stay host properties.
+  - `@@pk` / `@@nullable` bind to the **next** column, as the spec writes them; they were dropped.
+  - Type references keep their name (`VehicleStatus`, was `VEHICLESTATUS`); lowercase scalars stay canonical (`UUID`).
 - **Authored `summary` is kept.** A single prose line was stored as `summary`, overwriting `summary: "…"` written by the author, then renamed to `text`. Prose now goes straight to `text`, and authored fields keep their names.
 - **Unused imports reported once** — workspace compiles no longer emit each `IMPORT_UNUSED` warning twice.
 - **CI relay monolith fixture** — `test/fixtures/kernel` now has `pactia.toml` + `pactia.lock`; the CI step had been failing silently with 33 errors.
