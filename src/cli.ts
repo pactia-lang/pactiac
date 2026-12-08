@@ -74,11 +74,16 @@ function printProvenanceSummary(files: CompileResult["files"]): void {
 }
 
 /** Errors surface as NOT_DERIVABLE gaps; everything else is a warning. */
+/** `file:line: message` when the compiler traced the problem to a `.pactia` line. */
+function located(d: CompileResult["diagnostics"][number]): string {
+  return d.location !== undefined ? `${d.location.file}:${d.location.line}: ${d.message}` : d.message;
+}
+
 function printDiagnostics(diagnostics: CompileResult["diagnostics"]): number {
   const errors = diagnostics.filter((d) => d.provenance === Provenance.NotDerivable);
   const warnings = diagnostics.filter((d) => d.provenance !== Provenance.NotDerivable);
-  for (const w of warnings) process.stderr.write(`warning: ${w.message}\n`);
-  for (const e of errors) process.stderr.write(`error: ${e.message}\n`);
+  for (const w of warnings) process.stderr.write(`warning: ${located(w)}\n`);
+  for (const e of errors) process.stderr.write(`error: ${located(e)}\n`);
   if (errors.length > 0) {
     process.stderr.write(`\n${errors.length} error(s); no IR was written.\n`);
   }
@@ -143,6 +148,7 @@ function runCompile(args: CliArgs): void {
         provenance: d.provenance,
         target: d.target,
         message: d.message,
+        ...(d.location !== undefined ? { location: d.location } : {}),
       })),
     };
     const serialized =
