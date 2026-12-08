@@ -3,7 +3,6 @@ import { extractBlockAfter } from "../kernel/brace.js";
 import { hasAttachComposition, mergeAttachedWorkspace } from "./attach-merge.js";
 import {
   collectImportMissingDiagnostics,
-  collectImportUnusedDiagnostics,
   collectUnusedImportDiagnostics,
 } from "../../passes/workspace/workspace-diagnostics.js";
 import type { MergedWorkspaceSource, WorkspaceFiles, WorkspaceModuleFiles } from "./types.js";
@@ -207,7 +206,6 @@ export function mergeWorkspaceSources(files: WorkspaceFiles): MergedWorkspaceSou
       lockfileDigest: merged.lockfileDigest,
       diagnostics: [
         ...merged.diagnostics,
-        ...collectImportUnusedDiagnostics(merged.source, merged.entry),
         ...fileDiagnostics,
       ],
     };
@@ -236,9 +234,8 @@ export function mergeWorkspaceSources(files: WorkspaceFiles): MergedWorkspaceSou
     source,
     entry: PRODUCT_FILE,
     lockfileDigest: undefined,
-    diagnostics: [
-      ...collectImportUnusedDiagnostics(source, PRODUCT_FILE),
-      ...fileDiagnostics,
-    ],
+    // Unused product imports are reported once, by the compile pipeline,
+    // on this merged source.
+    diagnostics: [...fileDiagnostics],
   };
 }

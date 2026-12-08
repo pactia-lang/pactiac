@@ -46,6 +46,8 @@ export interface BoundTagNode extends LocatedNode {
   readonly registryEntry: RegistryTagEntry;
   readonly enclosing: PlacementTarget;
   readonly children: readonly BoundTreeItem[];
+  /** Name of the `#macro` whose expansion produced this tag, if any. */
+  readonly fromMacro?: string;
 }
 
 export interface BoundMacroNode extends LocatedNode {

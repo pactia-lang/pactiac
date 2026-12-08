@@ -1,0 +1,5 @@
+pactia 1.0
+
+product Placeholder {
+  > Each test supplies its own source.
+}

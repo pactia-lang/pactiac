@@ -71,6 +71,8 @@ function appendBodyField(object: WritableRecord, item: BodyFieldItem): void {
   setAtPath(object, item.name, parseScalarValue(item.value));
 }
 
+const MODIFIERS_KEY = "modifiers";
+
 export function primaryModifierField(entry: RegistryTagEntry): string | undefined {
   if (!entry.modifier) return undefined;
   return entry.fields.required[0] ?? entry.fields.optional[0];
@@ -124,10 +126,17 @@ export function mergePrefixShorthand(
   entry: RegistryTagEntry,
   shorthand: string,
 ): void {
+  const value = parseScalarValue(shorthand);
   const field = primaryModifierField(entry);
-  if (!field) return;
-  const basePath = parseIrPath(entry.ir.path).containerPath;
-  setAtPath(target, `${basePath}.${field}`, parseScalarValue(shorthand));
+  if (field) {
+    const basePath = parseIrPath(entry.ir.path).containerPath;
+    setAtPath(target, `${basePath}.${field}`, value);
+
+    return;
+  }
+  // No declared field (e.g. kernel `@@output`): key the value by the modifier's
+  // own name, so `@@input A` and `@@output B` on one host never collide.
+  setAtPath(target, `${MODIFIERS_KEY}.${entry.name}`, value);
 }
 
 export function mergeTagBlock(
@@ -140,7 +149,10 @@ export function mergeTagBlock(
     mergeAtIrPath(target, entry.ir.path, patch);
     return;
   }
-  mergeDeep(target, patch);
+  if (Object.keys(patch).length === 0) return;
+  // Nest under the modifier's name: `@throws { names: [...] }` must not turn
+  // into a bare `names` field on the host it modifies.
+  mergeAtIrPath(target, `${MODIFIERS_KEY}.${entry.name}`, patch);
 }
 
 export function collectProse(items: readonly TagBodyItem[]): string | undefined {

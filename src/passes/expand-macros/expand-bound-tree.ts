@@ -159,7 +159,9 @@ class MacroExpander {
       macro.args,
       macro.location,
     );
-    const spliced = this.binder.bindItems(substituted, enclosing);
+    const spliced = this.binder
+      .bindItems(substituted, enclosing)
+      .map((item) => markFromMacro(item, macro.name));
 
     const expanded: BoundTreeItem[] = [];
     for (const item of spliced) {
@@ -168,6 +170,20 @@ class MacroExpander {
     visiting.delete(macro.name);
     return expanded;
   }
+}
+
+/** Items spliced in by a macro keep the name of the innermost macro that produced them. */
+function markFromMacro(item: BoundTreeItem, macroName: string): BoundTreeItem {
+  if (item.kind === SyntaxNodeKind.Prose || item.kind === SyntaxNodeKind.FieldLine) {
+    return item.fromMacro === undefined ? { ...item, fromMacro: macroName } : item;
+  }
+  if (item.kind !== BoundNodeKind.BoundTag || item.fromMacro !== undefined) return item;
+
+  return {
+    ...item,
+    fromMacro: macroName,
+    children: item.children.map((child) => markFromMacro(child, macroName)),
+  };
 }
 
 function containsMacroNode(block: BoundBlockNode): boolean {

@@ -1,0 +1,14 @@
+pactia 1.0
+// Test-only macros: one that emits a tag, one that emits a field.
+
+export def #house-stack in product {
+  > Uses the house stack.
+  @stack {
+    language: rust,
+  }
+}
+
+export def #paged in service {
+  > Cursor pagination.
+  page_size: 20,
+}

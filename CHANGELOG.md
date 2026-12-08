@@ -12,6 +12,15 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - **Failed compiles exit 1** — `pactiac compile` now exits non-zero when there are errors and always prints `error:` / `warning:` lines to stderr. Previously it exited 0 and printed errors only with `--report`, so CI steps passed while compiling nothing.
 - **Provenance summary counts IR facts** — the summary (now "Provenance of IR facts") counts provenance labels in the emitted slices. It previously counted diagnostics, so a clean build always showed zeros.
 - **Hyphenated symbols in unused-import checks** — `#rust-stack` (and any `-` name) is no longer reported as never referenced when used; symbols named in import statements no longer count as uses.
+- **`@api` with a prose-only body keeps its id.** `@api list_vehicles { > … }` lowered to an anonymous prose item, losing `id` and any pending `@@output`, which then leaked onto the next host. Only anonymous blocks (`@guide { > … }`) are split into prose items now.
+- **Modifier values survive.** `@@output VehicleListResponse` was dropped when the modifier def declares no field, as in the published kernel. It now lowers to `modifiers: { output: VehicleListResponse }`, keyed by modifier name, so `@@input` and `@@output` never collide.
+- **Merged tag blocks nest.** `@throws { names: [Forbidden] }` lowers to `modifiers.throws.names` instead of a bare `names` field on the `@api`.
+- **Macro provenance.**
+  - Tags spliced in by a `#macro` (e.g. `@stack` from `#rust-stack`) are labelled `MACRO`, not `Pactia`.
+  - Macro prose carries `macro: <name>`.
+  - Macro fields lower to `modifiers.<macro>.<field>`.
+  - The next host lists the macros applied to it in `macros: [...]`.
+- **Unused imports reported once** — workspace compiles no longer emit each `IMPORT_UNUSED` warning twice.
 - **CI relay monolith fixture** — `test/fixtures/kernel` now has `pactia.toml` + `pactia.lock`; the CI step had been failing silently with 33 errors.
 
 ### Changed
@@ -20,6 +29,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Added
 
+- **Test fixtures for the published kernel** — `test/fixtures/packages/@pactia--kernel@1.2.0` is the tagged `pactia-io/kernel` tree; `src/compile/ir-fidelity.test.ts` checks lowering against it.
 - **Package import resolution (1.3)** — package `index.pactia` files MAY use `import @pkg` to declare symbol dependencies. Compiler resolves them transitively via BFS walk of vendored packages.
 - **`as` aliasing** — `import { @api as @endpoint, #list as #collection } from @pkg` with sigil-preserving validation. `IMPORT_ALIAS_SIGIL_MISMATCH` when sigils don't match.
 - **Transitive dependency resolution** — symbols from packages imported by direct dependencies flow into the consumer's `effectiveRegistry` via `ExplicitImport` tier. Supports any depth.
