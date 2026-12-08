@@ -132,6 +132,7 @@ describe("IR fidelity", () => {
 
     const stack = product.body.find((item) => item["tag"] === "stack");
     assert.equal(stack?.["provenance"], "MACRO");
+    assert.equal(stack?.["macro"], "house-stack");
     assert.equal(stack?.["language"], "rust");
 
     const prose = product.body.filter((item) => item["kind"] === "prose");

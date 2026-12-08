@@ -84,9 +84,15 @@ export function lowerBoundTree(input: LowerBoundTreeInput): LowerBoundTreeResult
 
 const MACROS_KEY = "macros";
 
-/** Facts written by the author are `Pactia`; facts spliced in by a `#macro` are `MACRO`. */
-function tagProvenance(tag: BoundTagNode): Provenance {
-  return tag.fromMacro === undefined ? Provenance.Pactia : Provenance.Macro;
+/** Facts written by the author are `Pactia`; facts spliced in by a `#macro` are `MACRO` and name it. */
+function stampProvenance(host: WritableRecord, tag: BoundTagNode): void {
+  if (tag.fromMacro === undefined) {
+    host["provenance"] = Provenance.Pactia;
+
+    return;
+  }
+  host["provenance"] = Provenance.Macro;
+  host["macro"] = tag.fromMacro;
 }
 
 class BoundTreeLowerer {
@@ -326,7 +332,7 @@ class BoundTreeLowerer {
       ...boundLeafBodyToObject(this.nonTagBodyItems(tag.children)),
     };
     applyRegistryTagLabel(host, entry.name);
-    host["provenance"] = tagProvenance(tag);
+    stampProvenance(host, tag);
     if (tag.shorthand !== undefined) {
       mergePrefixShorthand(host, entry, tag.shorthand);
     }
@@ -386,7 +392,7 @@ class BoundTreeLowerer {
       this.applyNestedTag(host, entry, child, frame);
     }
 
-    host["provenance"] = tagProvenance(tag);
+    stampProvenance(host, tag);
     appendHostObject(root, entry.ir.path, host);
   }
 
@@ -450,7 +456,7 @@ class BoundTreeLowerer {
             this.applyNestedTag(host, entry, child, frame);
           }
         }
-        host["provenance"] = tagProvenance(tag);
+        stampProvenance(host, tag);
         appendHostObject(parentHost, slotPath, host);
         break;
       }
@@ -464,7 +470,7 @@ class BoundTreeLowerer {
       case IrMerge.MergeFields: {
         const host = boundLeafBodyToObject(this.nonTagBodyItems(tag.children));
         applyRegistryTagLabel(host, entry.name);
-        host["provenance"] = tagProvenance(tag);
+        stampProvenance(host, tag);
         if (tag.shorthand !== undefined) {
           mergePrefixShorthand(host, entry, tag.shorthand);
         }

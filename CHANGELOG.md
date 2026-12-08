@@ -16,7 +16,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - **Modifier values survive.** `@@output VehicleListResponse` was dropped when the modifier def declares no field, as in the published kernel. It now lowers to `modifiers: { output: VehicleListResponse }`, keyed by modifier name, so `@@input` and `@@output` never collide.
 - **Merged tag blocks nest.** `@throws { names: [Forbidden] }` lowers to `modifiers.throws.names` instead of a bare `names` field on the `@api`.
 - **Macro provenance.**
-  - Tags spliced in by a `#macro` (e.g. `@stack` from `#rust-stack`) are labelled `MACRO`, not `Pactia`.
+  - Tags spliced in by a `#macro` (e.g. `@stack` from `#rust-stack`) are labelled `MACRO`, not `Pactia`, and carry `macro: <name>`.
   - Macro prose carries `macro: <name>`.
   - Macro fields lower to `modifiers.<macro>.<field>`.
   - The next host lists the macros applied to it in `macros: [...]`.
