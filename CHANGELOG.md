@@ -20,6 +20,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
   - Macro prose carries `macro: <name>`.
   - Macro fields lower to `modifiers.<macro>.<field>`.
   - The next host lists the macros applied to it in `macros: [...]`.
+- **Authored `summary` is kept.** A single prose line was stored as `summary`, overwriting `summary: "…"` written by the author, then renamed to `text`. Prose now goes straight to `text`, and authored fields keep their names.
 - **Unused imports reported once** — workspace compiles no longer emit each `IMPORT_UNUSED` warning twice.
 - **CI relay monolith fixture** — `test/fixtures/kernel` now has `pactia.toml` + `pactia.lock`; the CI step had been failing silently with 33 errors.
 
