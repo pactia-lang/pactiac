@@ -30,6 +30,8 @@ export function fieldLinesToObject(lines: readonly FieldLineNode[]): WritableRec
 
 type BodyFieldItem = FieldLineNode | ProseNode;
 
+const PROSE_KEY = "text";
+
 export function tagBodyItemsToObject(items: readonly TagBodyItem[]): WritableRecord {
   const object: WritableRecord = {};
   for (const item of items) {
@@ -39,7 +41,7 @@ export function tagBodyItemsToObject(items: readonly TagBodyItem[]): WritableRec
       continue;
     }
     if (item.kind === SyntaxNodeKind.Prose && item.text.length > 0) {
-      object["summary"] = item.text;
+      object[PROSE_KEY] = item.text;
     }
   }
   return object;
@@ -57,8 +59,10 @@ export function boundLeafBodyToObject(items: readonly BoundTreeItem[]): Writable
       proseLines.push(item.text);
     }
   }
+  // Prose has its own key: it must never overwrite an authored field such as
+  // `summary: "List vehicles"`.
   if (proseLines.length === 1) {
-    object["summary"] = proseLines[0];
+    object[PROSE_KEY] = proseLines[0];
   } else if (proseLines.length > 1) {
     object["guide"] = proseLines;
   }

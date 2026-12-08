@@ -67,6 +67,21 @@ describe("IR fidelity", () => {
     assert.deepEqual(api["modifiers"], { output: "VehicleListResponse" });
   });
 
+  it("keeps an authored summary next to prose, and never renames it", () => {
+    const body = serviceBody(
+      compileProduct(
+        inService('      @api a {\n        summary: "List vehicles",\n        > Newest first.\n      }\n      @api b {\n        summary: "Only a summary",\n      }'),
+      ),
+    );
+
+    const a = body.find((item) => item["id"] === "a");
+    assert.equal(a?.["summary"], "List vehicles");
+    assert.equal(a?.["text"], "Newest first.");
+    const b = body.find((item) => item["id"] === "b");
+    assert.equal(b?.["summary"], "Only a summary");
+    assert.equal(b?.["text"], undefined);
+  });
+
   it("keys modifier shorthand by modifier name so @@input and @@output never collide", () => {
     const body = serviceBody(
       compileProduct(

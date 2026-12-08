@@ -412,7 +412,6 @@ class BoundTreeLowerer {
     }
 
     this.enrichAppendHost(host, entry, tag.enclosing, frame);
-    this.promoteSummaryToText(host);
     return host;
   }
 
@@ -584,13 +583,6 @@ class BoundTreeLowerer {
 
   private nonTagBodyItems(items: readonly BoundTreeItem[]): BoundTreeItem[] {
     return items.filter((item) => item.kind !== BoundNodeKind.BoundTag);
-  }
-
-  private promoteSummaryToText(host: WritableRecord): void {
-    if (typeof host["summary"] === "string" && host["text"] === undefined) {
-      host["text"] = host["summary"];
-      delete host["summary"];
-    }
   }
 
   private documentRoot(file: IrFile): WritableRecord {
