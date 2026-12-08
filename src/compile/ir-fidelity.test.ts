@@ -103,6 +103,21 @@ describe("IR fidelity", () => {
     );
   });
 
+  it("strips a modifiers. prefix from macro fields and reads array column types", () => {
+    const body = serviceBody(
+      compileProduct(inService("      #prefixed\n      @api list {\n        > Lists rows.\n      }")),
+    );
+    const api = body.find((item) => item["id"] === "list");
+    assert.deepEqual(api?.["modifiers"], { prefixed: { pageSize: 50 } });
+
+    const model = slice(
+      compileProduct("  module m {\n    model {\n      @entity Page {\n        rows: Row[],\n      }\n    }\n  }"),
+      "m.model.json",
+    )["model"] as { body: Json[] };
+    const column = (model.body[0]?.["fields"] as Json[])[0];
+    assert.deepEqual([column?.["type"], column?.["array"]], ["Row", true]);
+  });
+
   it("keys modifier shorthand by modifier name so @@input and @@output never collide", () => {
     const body = serviceBody(
       compileProduct(

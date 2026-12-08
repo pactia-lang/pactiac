@@ -298,7 +298,9 @@ class BoundTreeLowerer {
     }
     // Macro-supplied fields stay attributable: modifiers.<macro>.<field>.
     this.notePendingMacro(IrFile.Service, line.fromMacro);
-    setAtPath(this.pendingHost, `modifiers.${line.fromMacro}.${line.name}`, value);
+    // `modifiers.pageSize: 50` in a macro body is already a modifier: drop the prefix.
+    const field = line.name.replace(/^modifiers\./, "");
+    setAtPath(this.pendingHost, `modifiers.${line.fromMacro}.${field}`, value);
   }
 
   private lowerRegistryTag(
@@ -560,7 +562,8 @@ class BoundTreeLowerer {
   }
 
   private parseModelFieldLine(line: FieldLineNode): WritableRecord {
-    const raw = (line.value ?? "unknown").trim();
+    // The parser may space out tokens (`OrderListItem [ ]`); types have no inner spaces.
+    const raw = (line.value ?? "unknown").replace(/\s+/g, "");
     const array = raw.endsWith("[]");
     const baseType = array ? raw.slice(0, -2).trim() : raw;
     return {

@@ -12,3 +12,7 @@ export def #paged in service {
   > Cursor pagination.
   page_size: 20,
 }
+
+export def #prefixed in service {
+  modifiers.pageSize: 50,
+}
