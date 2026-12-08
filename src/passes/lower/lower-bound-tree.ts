@@ -28,6 +28,7 @@ import { mergeDeep, getAtPath, parseScalarValue, setAtPath } from "../../lower/i
 import {
   appendHostObject,
   appendModifierTag,
+  appendBodyFieldLine,
   applyRegistryTagLabel,
   boundLeafBodyToObject,
   mergePrefixShorthand,
@@ -406,7 +407,7 @@ class BoundTreeLowerer {
     }
 
     if (this.isOpenFieldHost(entry)) {
-      this.collectOpenFieldHostBody(host, tag.children);
+      this.collectOpenFieldHostBody(host, entry, tag.children);
     } else {
       mergeDeep(host, boundLeafBodyToObject(this.nonTagBodyItems(tag.children)));
     }
@@ -428,12 +429,8 @@ class BoundTreeLowerer {
 
   /** Model `@entity` bodies — field lines are typed columns, not tag body key-value pairs. */
   private isOpenFieldHost(entry: RegistryTagEntry): boolean {
-    return (
-      entry.ir.file === IrFile.Model &&
-      entry.fields.openExtension &&
-      entry.fields.required.length === 0 &&
-      entry.fields.optional.length === 0
-    );
+    // Declared fields such as `table` stay host properties; every other line is a column.
+    return entry.ir.file === IrFile.Model && entry.fields.openExtension;
   }
 
   private applyNestedTag(
@@ -523,24 +520,35 @@ class BoundTreeLowerer {
     );
   }
 
-  private collectOpenFieldHostBody(host: WritableRecord, items: readonly BoundTreeItem[]): void {
+  private collectOpenFieldHostBody(
+    host: WritableRecord,
+    entry: RegistryTagEntry,
+    items: readonly BoundTreeItem[],
+  ): void {
+    const declared = new Set([...entry.fields.required, ...entry.fields.optional]);
     const fields: WritableRecord[] = [];
     let currentField: WritableRecord | undefined;
+    // Annotations precede their column (`@@pk` then `id: uuid`), as the spec shows.
+    let pending: BoundTagNode[] = [];
 
     for (const item of items) {
+      if (item.kind === SyntaxNodeKind.FieldLine && declared.has(item.name)) {
+        appendBodyFieldLine(host, item);
+        continue;
+      }
       if (item.kind === SyntaxNodeKind.FieldLine) {
         currentField = this.parseModelFieldLine(item);
+        pending.forEach((tag) => this.applyFieldAnnotation(currentField as WritableRecord, tag));
+        pending = [];
         fields.push(currentField);
         continue;
       }
-      if (
-        item.kind === BoundNodeKind.BoundTag &&
-        item.registryEntry.ir.merge === IrMerge.FieldAnnotation &&
-        currentField
-      ) {
-        this.applyFieldAnnotation(currentField, item);
+      if (item.kind === BoundNodeKind.BoundTag && item.registryEntry.ir.merge === IrMerge.FieldAnnotation) {
+        pending.push(item);
       }
     }
+    // Legacy trailing annotations (after the last column) apply to that column.
+    if (currentField) pending.forEach((tag) => this.applyFieldAnnotation(currentField as WritableRecord, tag));
 
     host["fields"] = fields;
   }
@@ -557,9 +565,13 @@ class BoundTreeLowerer {
     };
   }
 
-  /** Uppercase enum-like tokens; preserve package name segment after `/`. */
+  /**
+   * Lowercase scalars become canonical (`uuid` → `UUID`); type references such
+   * as `VehicleStatus` keep their name. Package segment after `/` is preserved.
+   */
   private normalizeFieldType(raw: string): string {
     const value = String(parseScalarValue(raw));
+    if (/[A-Z]/.test(value.split("/")[0] ?? "")) return value;
     const slash = value.indexOf("/");
     if (slash > 0) {
       return `${value.slice(0, slash).toUpperCase()}${value.slice(slash)}`;
