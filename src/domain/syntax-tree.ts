@@ -71,6 +71,8 @@ export interface ProseNode {
   readonly text: string;
   readonly multiline: boolean;
   readonly location: SourceLocation;
+  /** Name of the `#macro` whose expansion produced this line, if any. */
+  readonly fromMacro?: string;
 }
 
 export interface FieldLineNode {
@@ -79,6 +81,8 @@ export interface FieldLineNode {
   readonly value?: string;
   readonly required: boolean;
   readonly location: SourceLocation;
+  /** Name of the `#macro` whose expansion produced this line, if any. */
+  readonly fromMacro?: string;
 }
 
 export interface TagBlockNode {

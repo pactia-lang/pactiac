@@ -1,0 +1,11 @@
+lockVersion = 1
+
+[[package]]
+name = "@pactia/kernel"
+version = "1.2.0"
+digest = "sha256:658e8231f0f176dc2a2eb0fdfa66ff8cc5aac7503be1b6764a92ce6fdd7818ca"
+
+[[package]]
+name = "@test/macros"
+version = "1.0.0"
+digest = "sha256:0000000000000000000000000000000000000000000000000000000000000000"

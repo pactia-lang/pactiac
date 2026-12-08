@@ -80,6 +80,14 @@ export function lowerBoundTree(input: LowerBoundTreeInput): LowerBoundTreeResult
   };
 }
 
+
+const MACROS_KEY = "macros";
+
+/** Facts written by the author are `Pactia`; facts spliced in by a `#macro` are `MACRO`. */
+function tagProvenance(tag: BoundTagNode): Provenance {
+  return tag.fromMacro === undefined ? Provenance.Pactia : Provenance.Macro;
+}
+
 class BoundTreeLowerer {
   private readonly modules: LazyModuleBundle[] = [];
   private productDoc: WritableRecord = {};
@@ -188,11 +196,26 @@ class BoundTreeLowerer {
 
   private appendProseLine(prose: ProseNode, scopeFile: IrFile): void {
     if (prose.text.length === 0) return;
-    appendHostObject(this.documentRoot(scopeFile), IrBodySlot.BodyArray, {
+    const item: WritableRecord = {
       kind: IrBodyKind.Prose,
       text: prose.text,
       provenance: Provenance.Guidance,
-    });
+    };
+    if (prose.fromMacro !== undefined) {
+      item["macro"] = prose.fromMacro;
+      this.notePendingMacro(scopeFile, prose.fromMacro);
+    }
+    appendHostObject(this.documentRoot(scopeFile), IrBodySlot.BodyArray, item);
+  }
+
+  /** A service-level macro applies to the next host: record it in `macros`. */
+  private notePendingMacro(scopeFile: IrFile, macroName: string): void {
+    if (scopeFile !== IrFile.Service || !this.serviceRoot) return;
+    const existing = this.pendingHost[MACROS_KEY];
+    const names = Array.isArray(existing) ? (existing as string[]) : [];
+    if (!names.includes(macroName)) {
+      this.pendingHost[MACROS_KEY] = [...names, macroName];
+    }
   }
 
   private lowerBlock(block: BoundBlockNode): void {
@@ -261,7 +284,14 @@ class BoundTreeLowerer {
       setAtPath(this.serviceRoot, line.name, value);
       return;
     }
-    setAtPath(this.pendingHost, line.name, value);
+    if (line.fromMacro === undefined) {
+      setAtPath(this.pendingHost, line.name, value);
+
+      return;
+    }
+    // Macro-supplied fields stay attributable: modifiers.<macro>.<field>.
+    this.notePendingMacro(IrFile.Service, line.fromMacro);
+    setAtPath(this.pendingHost, `modifiers.${line.fromMacro}.${line.name}`, value);
   }
 
   private lowerRegistryTag(
@@ -295,7 +325,7 @@ class BoundTreeLowerer {
       ...boundLeafBodyToObject(this.nonTagBodyItems(tag.children)),
     };
     applyRegistryTagLabel(host, entry.name);
-    host["provenance"] = Provenance.Pactia;
+    host["provenance"] = tagProvenance(tag);
     if (tag.shorthand !== undefined) {
       mergePrefixShorthand(host, entry, tag.shorthand);
     }
@@ -326,7 +356,7 @@ class BoundTreeLowerer {
     const entry = tag.registryEntry;
     const root = this.documentRoot(entry.ir.file);
 
-    if (this.isProseOnlyBody(tag) && parseIrPath(entry.ir.path).appendArray) {
+    if (this.isAnonymousProseTag(tag) && parseIrPath(entry.ir.path).appendArray) {
       for (const child of tag.children) {
         if (child.kind === SyntaxNodeKind.Prose && child.text.length > 0) {
           appendHostObject(root, entry.ir.path, {
@@ -355,7 +385,7 @@ class BoundTreeLowerer {
       this.applyNestedTag(host, entry, child, frame);
     }
 
-    host["provenance"] = Provenance.Pactia;
+    host["provenance"] = tagProvenance(tag);
     appendHostObject(root, entry.ir.path, host);
   }
 
@@ -424,7 +454,7 @@ class BoundTreeLowerer {
             this.applyNestedTag(host, entry, child, frame);
           }
         }
-        host["provenance"] = Provenance.Pactia;
+        host["provenance"] = tagProvenance(tag);
         appendHostObject(parentHost, slotPath, host);
         break;
       }
@@ -438,7 +468,7 @@ class BoundTreeLowerer {
       case IrMerge.MergeFields: {
         const host = boundLeafBodyToObject(this.nonTagBodyItems(tag.children));
         applyRegistryTagLabel(host, entry.name);
-        host["provenance"] = Provenance.Pactia;
+        host["provenance"] = tagProvenance(tag);
         if (tag.shorthand !== undefined) {
           mergePrefixShorthand(host, entry, tag.shorthand);
         }
@@ -477,6 +507,20 @@ class BoundTreeLowerer {
     return (
       tag.children.length > 0 &&
       tag.children.every((child) => child.kind === SyntaxNodeKind.Prose)
+    );
+  }
+
+  /**
+   * `@guide { > … }`-style blocks: prose only, no id, no shorthand and no
+   * pending modifiers. Each line lowers to its own GUIDANCE item. A named host
+   * such as `@api list { > … }` must keep its id and modifiers, so it is not one.
+   */
+  private isAnonymousProseTag(tag: BoundTagNode): boolean {
+    return (
+      this.isProseOnlyBody(tag) &&
+      tag.hostId === undefined &&
+      tag.shorthand === undefined &&
+      Object.keys(this.pendingHost).length === 0
     );
   }
 
