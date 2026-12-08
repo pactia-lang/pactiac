@@ -32,21 +32,6 @@ type BodyFieldItem = FieldLineNode | ProseNode;
 
 const PROSE_KEY = "text";
 
-export function tagBodyItemsToObject(items: readonly TagBodyItem[]): WritableRecord {
-  const object: WritableRecord = {};
-  for (const item of items) {
-    if (item.kind === SyntaxNodeKind.FieldLine) {
-      if (item.required || item.value === undefined) continue;
-      setAtPath(object, item.name, parseScalarValue(item.value));
-      continue;
-    }
-    if (item.kind === SyntaxNodeKind.Prose && item.text.length > 0) {
-      object[PROSE_KEY] = item.text;
-    }
-  }
-  return object;
-}
-
 export function boundLeafBodyToObject(items: readonly BoundTreeItem[]): WritableRecord {
   const object: WritableRecord = {};
   const proseLines: string[] = [];
