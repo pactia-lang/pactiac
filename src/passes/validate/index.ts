@@ -20,6 +20,7 @@ import {
   type BoundTreeItem,
 } from "../../domain/index.js";
 import type { Diagnostic } from "../../domain/diagnostics.js";
+import { closestName } from "../../domain/suggest.js";
 import { SyntaxNodeKind, type FieldLineNode } from "../../domain/syntax-tree.js";
 
 export const passName = "validate" as const;
@@ -79,12 +80,35 @@ function collectFieldNames(
   return { names, locations };
 }
 
+function missingFieldMessage(
+  tagName: string,
+  required: string,
+  present: readonly string[],
+  spec: { readonly required: readonly string[]; readonly optional: readonly string[] },
+): string {
+  const declared = new Set([...spec.required, ...spec.optional]);
+  const misspelled = closestName(required, present.filter((name) => !declared.has(name)));
+  const hint = misspelled === undefined ? `Add '${required}: …'.` : `Is '${misspelled}' meant to be '${required}'?`;
+
+  return `@${tagName} is missing required field '${required}'. ${hint}`;
+}
+
+function unknownFieldMessage(tagName: string, name: string, known: ReadonlySet<string>): string {
+  const match = closestName(name, known);
+  const hint = match !== undefined
+    ? `Did you mean '${match}'?`
+    : known.size > 0 ? `Known fields: ${[...known].join(", ")}.` : `@${tagName} takes no fields.`;
+
+  return `@${tagName} has unknown field '${name}'. ${hint}`;
+}
+
 function validateTagFields(
   tag: BoundTagNode,
   diagnostics: Diagnostic[],
 ): void {
   // Modifier tags (@@name) merge into the next host — they are not standalone.
-  if (tag.registryEntry.modifier) return;
+  // An unknown tag is already an error; its fields are not checked against nothing.
+  if (tag.registryEntry.modifier || tag.registryEntry.source === "unresolved") return;
 
   const spec = tag.registryEntry.fields;
   const { names, locations } = collectFieldNames(tag.children);
@@ -95,7 +119,7 @@ function validateTagFields(
       diagnostics.push(
         createDiagnostic(
           DiagnosticCode.TagBodyMissingField,
-          `@${tag.tagName} is missing required field '${required}'`,
+          missingFieldMessage(tag.tagName, required, names, spec),
           { location: tag.location },
         ),
       );
@@ -110,7 +134,7 @@ function validateTagFields(
         diagnostics.push(
           createDiagnostic(
             DiagnosticCode.TagBodyUnknownField,
-            `@${tag.tagName} has unknown field '${name}'`,
+            unknownFieldMessage(tag.tagName, name, known),
             { location: tag.location },
           ),
         );
@@ -125,7 +149,7 @@ function validateTagFields(
       diagnostics.push(
         createDiagnostic(
           DiagnosticCode.ClauseDuplicateKey,
-          `@${tag.tagName} has duplicate field '${name}'`,
+          `@${tag.tagName} has duplicate field '${name}'. Keep one of them.`,
           { location: tag.location },
         ),
       );
