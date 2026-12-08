@@ -64,7 +64,7 @@ export function collectImportUnusedDiagnostics(
           diagnostics.push(
             createDiagnostic(
               DiagnosticCode.ImportUnused,
-              `Partial import symbol '${raw}' is never referenced`,
+              `Partial import symbol '${raw}' is never referenced. Remove it from the import.`,
               { target: raw, location: { file: entryFile, line: 1, col: 1 } },
             ),
           );
@@ -251,7 +251,7 @@ export function collectUnusedImportDiagnostics(
     diagnostics.push(
       createDiagnostic(
         DiagnosticCode.UnusedImport,
-        `Imported symbol '${symbol}' is never referenced in this file`,
+        `Imported symbol '${symbol}' is never referenced in this file. Remove it from the import.`,
         { target: symbol, location: { file: filePath, line: 1, col: 1 } },
       ),
     );

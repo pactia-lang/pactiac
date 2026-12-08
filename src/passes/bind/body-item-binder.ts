@@ -13,6 +13,7 @@ import {
   type EffectiveRegistry,
 } from "../../domain/index.js";
 import type { Diagnostic } from "../../domain/diagnostics.js";
+import { closestName, didYouMean } from "../../domain/suggest.js";
 import {
   SyntaxNodeKind,
   type MacroInvocationNode,
@@ -21,6 +22,8 @@ import {
   type TagPrefixNode,
   type SourceLocation,
 } from "../../domain/syntax-tree.js";
+
+const UNKNOWN_SYMBOL_HINT = "Import the package that defines it, or check the spelling.";
 
 export class BodyItemBinder {
   constructor(
@@ -97,7 +100,7 @@ export class BodyItemBinder {
     const entry = this.registry.tags.get(tagName);
     if (!entry) {
       this.diagnostics.push(
-        createDiagnostic(DiagnosticCode.UnknownSymbol, `Unknown tag '@${tagName}'`, {
+        createDiagnostic(DiagnosticCode.UnknownSymbol, `Unknown tag '@${tagName}'${this.tagHint(tagName)}`, {
           location,
           target: tagName,
         }),
@@ -107,6 +110,13 @@ export class BodyItemBinder {
     return entry;
   }
 
+  private tagHint(tagName: string): string {
+    const match = closestName(tagName, this.registry.tags.keys());
+    if (match === undefined) return `. ${UNKNOWN_SYMBOL_HINT}`;
+
+    return `. Did you mean '${this.registry.tags.get(match)?.modifier === true ? "@@" : "@"}${match}'?`;
+  }
+
   private resolveMacro(
     macroName: string,
     location: SourceLocation,
@@ -114,7 +124,7 @@ export class BodyItemBinder {
     const entry = this.registry.macros.get(macroName);
     if (!entry) {
       this.diagnostics.push(
-        createDiagnostic(DiagnosticCode.MacroUnknown, `Unknown macro '#${macroName}'`, {
+        createDiagnostic(DiagnosticCode.MacroUnknown, `Unknown macro '#${macroName}'${didYouMean(macroName, this.registry.macros.keys(), "#", UNKNOWN_SYMBOL_HINT)}`, {
           location,
           target: macroName,
         }),

@@ -115,8 +115,10 @@ class MacroExpander {
     visiting: Set<string>,
   ): BoundTreeItem[] {
     const entry = macro.registryEntry;
+    // A macro that cannot expand is reported once and dropped: left in the
+    // tree, every pass would report it again until the pass limit.
     if (entry.source === "unresolved") {
-      return [macro];
+      return [];
     }
 
     if (!placementAllows(entry.in, macro.enclosing)) {
@@ -127,7 +129,7 @@ class MacroExpander {
           { location: macro.location, target: macro.name },
         ),
       );
-      return [macro];
+      return [];
     }
 
     if (macro.args.length !== entry.params.length) {
@@ -138,7 +140,7 @@ class MacroExpander {
           { location: macro.location, target: macro.name },
         ),
       );
-      return [macro];
+      return [];
     }
 
     if (visiting.has(macro.name)) {
@@ -149,7 +151,7 @@ class MacroExpander {
           { location: macro.location, target: macro.name },
         ),
       );
-      return [macro];
+      return [];
     }
 
     visiting.add(macro.name);
