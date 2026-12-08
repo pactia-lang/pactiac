@@ -145,6 +145,10 @@ export function tokenize(source: string): Token[] {
             startCol,
           );
         }
+        // `\"` and `\\` are the only escapes: a string can hold a quote or a backslash.
+        if (source[i] === "\\" && (source[i + 1] === '"' || source[i + 1] === "\\")) {
+          advance();
+        }
         value += advance();
       }
       if (i >= source.length) {

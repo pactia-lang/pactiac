@@ -19,6 +19,13 @@ test("tokenize recognizes strings paths and prose prefix", () => {
   assert.ok(tokens.some((token) => token.type === TokenType.GT));
 });
 
+test("tokenize reads \\\" and \\\\ escapes inside strings; any other backslash is literal", () => {
+  const strings = tokenize(String.raw`summary: "Get a \"thing\" from C:\\tmp\n"`)
+    .filter((token) => token.type === TokenType.STRING)
+    .map((token) => token.value);
+  assert.deepEqual(strings, [String.raw`Get a "thing" from C:\tmp\n`]);
+});
+
 test("tokenize captures prose text including interpolation as single PROSE_TEXT token", () => {
   const tokens = tokenize("> policy ${max_page} and ${pagination_hint}");
   const proseText = tokens.find((token) => token.type === TokenType.PROSE_TEXT);
