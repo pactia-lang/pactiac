@@ -99,7 +99,26 @@ test("cli compile writes provenance report when requested", async () => {
       diagnostics: Array<{ provenance: string; target: string }>;
     };
     assert.ok(Array.isArray(report.diagnostics));
-    assert.match(result.stdout, /Provenance summary:/);
+    assert.match(result.stdout, /Provenance of IR facts:/);
+    assert.match(result.stdout, /Pactia\s+[1-9]/);
+  } finally {
+    rmSync(outputDir, { recursive: true, force: true });
+  }
+});
+
+test("cli exits non-zero and prints errors when compilation fails", () => {
+  const outputDir = mkdtempSync(join(tmpdir(), "pactiac-cli-fail-"));
+  const sourcePath = join(outputDir, "input.pactia");
+  try {
+    writeFileSync(sourcePath, "pactia 1.0\nproduct X {\n  @nosuchtag thing { }\n}\n", "utf8");
+    const result = spawnSync(
+      process.execPath,
+      [cliPath, "compile", "-i", sourcePath, "-o", join(outputDir, "ir")],
+      { encoding: "utf8", env: compileEnv },
+    );
+
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /^error: /m);
   } finally {
     rmSync(outputDir, { recursive: true, force: true });
   }

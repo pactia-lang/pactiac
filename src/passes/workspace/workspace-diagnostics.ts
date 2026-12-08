@@ -7,62 +7,46 @@ const ATTACH_MODULE = /module\s*\(\s*(\w+)\s*\)\s*\{/g;
 const ATTACH_SERVICE = /service\s*\(\s*(\w+)\s*\)/g;
 const ATTACH_MODEL = /model\s*\(\s*(\w+)\s*\)/g;
 const PARTIAL_IMPORT = /import\s*\{([^}]+)\}\s+from\s+([^;]+);/g;
-const TAG_USE = /@([A-Za-z_][\w]*)/g;
-const MODIFIER_USE = /@@([A-Za-z_][\w]*)/g;
-const MACRO_USE = /#([A-Za-z_][\w]*)\s*(?:\(|$|\{)/gm;
+// Symbol names may contain hyphens (e.g. #rust-stack), matching parseImportSymbol.
+const TAG_USE = /@([A-Za-z_][\w-]*)/g;
+const MODIFIER_USE = /@@([A-Za-z_][\w-]*)/g;
+const MACRO_USE = /(?<![\w&])#([A-Za-z_][\w-]*)/g;
+const CONSTANT_USE = /\$\{([A-Za-z_][\w]*)\}/g;
+// Whole import statements, including multi-line `import { … } from …;`.
+const ANY_IMPORT = /^[ \t]*import\b(?:\s*\{[^}]*\}\s*from\s+[^;\n]+|\s+[^;\n{]+);/gm;
+
+function collectCaptures(source: string, patterns: readonly RegExp[]): Set<string> {
+  const names = new Set<string>();
+
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) {
+      const name = match[1];
+
+      if (name !== undefined) {
+        names.add(name);
+      }
+    }
+  }
+
+  return names;
+}
 
 export function collectImportUnusedDiagnostics(
   productSource: string,
   entryFile: string,
 ): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
-  const usedTags = new Set<string>();
-  const usedModifiers = new Set<string>();
-  const usedMacros = new Set<string>();
-  const usedConstants = new Set<string>();
-
-  let tagMatch: RegExpExecArray | null = TAG_USE.exec(productSource);
-  while (tagMatch) {
-    usedTags.add(tagMatch[1]!);
-    tagMatch = TAG_USE.exec(productSource);
-  }
-
-  let modMatch: RegExpExecArray | null = MODIFIER_USE.exec(productSource);
-  while (modMatch) {
-    usedModifiers.add(modMatch[1]!);
-    modMatch = MODIFIER_USE.exec(productSource);
-  }
-
-  let macroMatch: RegExpExecArray | null = MACRO_USE.exec(productSource);
-  while (macroMatch) {
-    usedMacros.add(macroMatch[1]!);
-    macroMatch = MACRO_USE.exec(productSource);
-  }
-
-  let attachMatch: RegExpExecArray | null = ATTACH_MODULE.exec(productSource);
-  while (attachMatch) {
-    usedConstants.add(attachMatch[1]!);
-    attachMatch = ATTACH_MODULE.exec(productSource);
-  }
-
-  attachMatch = ATTACH_SERVICE.exec(productSource);
-  while (attachMatch) {
-    usedConstants.add(attachMatch[1]!);
-    attachMatch = ATTACH_SERVICE.exec(productSource);
-  }
-
-  attachMatch = ATTACH_MODEL.exec(productSource);
-  while (attachMatch) {
-    usedConstants.add(attachMatch[1]!);
-    attachMatch = ATTACH_MODEL.exec(productSource);
-  }
-
-  const constantPattern = /\$\{([A-Za-z_][\w]*)\}/g;
-  let constUse: RegExpExecArray | null = constantPattern.exec(productSource);
-  while (constUse) {
-    usedConstants.add(constUse[1]!);
-    constUse = constantPattern.exec(productSource);
-  }
+  // A symbol named in an import statement is not a use of that symbol.
+  const usageSource = productSource.replace(ANY_IMPORT, "");
+  const usedTags = collectCaptures(usageSource, [TAG_USE]);
+  const usedModifiers = collectCaptures(usageSource, [MODIFIER_USE]);
+  const usedMacros = collectCaptures(usageSource, [MACRO_USE]);
+  const usedConstants = collectCaptures(usageSource, [
+    ATTACH_MODULE,
+    ATTACH_SERVICE,
+    ATTACH_MODEL,
+    CONSTANT_USE,
+  ]);
 
   let importMatch: RegExpExecArray | null = PARTIAL_IMPORT.exec(productSource);
   while (importMatch) {
@@ -125,9 +109,9 @@ export function collectFragmentPackageImportDiagnostics(
 }
 
 const IMPORT_LINE = /^\s*import\s+.+;/gm;
-const TAG_USAGE = /(?<![@#\w])@([A-Za-z_][\w]*)/g;
-const MODIFIER_USAGE = /@@([A-Za-z_][\w]*)/g;
-const MACRO_USAGE = /(?<![\w@])#([A-Za-z_][\w]*)/g;
+const TAG_USAGE = /(?<![@#\w])@([A-Za-z_][\w-]*)/g;
+const MODIFIER_USAGE = /@@([A-Za-z_][\w-]*)/g;
+const MACRO_USAGE = /(?<![\w@])#([A-Za-z_][\w-]*)/g;
 
 function extractImportedSymbols(source: string): Set<string> {
   const symbols = new Set<string>();
