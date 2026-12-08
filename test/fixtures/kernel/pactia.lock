@@ -1,0 +1,11 @@
+lockVersion = 1
+
+[[package]]
+name = "@pactia/kernel"
+version = "1.0.0"
+digest = "sha256:1281f770f86fbbcbe0192e02bd342e5ab5144eac0d43b761c4b8d4726ba49923"
+
+[[package]]
+name = "@pactia/rust-stack"
+version = "1.0.0"
+digest = "sha256:dfb5e70f2c10e8074afe9bbfce46065370badf5793358070c5a0bb6b811363d3"

@@ -200,3 +200,29 @@ describe("collectUnusedImportDiagnostics", () => {
     assert.equal(diagnostics.length, 0);
   });
 });
+
+describe("hyphenated symbol names", () => {
+  const source = [
+    "pactia 1.0",
+    "import { #rust-stack, @api } from @pactia/rust-stack;",
+    "product Demo {",
+    "  > Important: prose mentioning import does not swallow source;",
+    "  #rust-stack",
+    "  module(main) {",
+    "    service(api) {",
+    "      @api ping { method: GET, path: \"/ping\" }",
+    "    }",
+    "  }",
+    "}",
+  ].join("\n");
+
+  it("collectImportUnusedDiagnostics treats a used #rust-stack as referenced", () => {
+    const diagnostics = collectImportUnusedDiagnostics(source, "product.pactia");
+    assert.deepEqual(diagnostics.map((d) => d.message), []);
+  });
+
+  it("collectUnusedImportDiagnostics treats a used #rust-stack as referenced", () => {
+    const diagnostics = collectUnusedImportDiagnostics(source, "product.pactia");
+    assert.deepEqual(diagnostics.map((d) => d.message), []);
+  });
+});

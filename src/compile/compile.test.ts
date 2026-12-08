@@ -86,3 +86,27 @@ product CompileFnTest {
     else delete process.env["PACTIA_VENDOR_ROOT"];
   }
 });
+
+test("altitude 0: a prose-only product with no modules compiles", () => {
+  const result = compileSource({
+    source: `pactia 1.0
+
+product MyApp {
+  > A mobile app for tracking personal fitness goals.
+  > List endpoints use cursor pagination.
+}`,
+    workspaceRoot: relayWorkspace,
+    entryFile: "product.pactia",
+  });
+
+  const errors = result.diagnostics.filter((d) => d.provenance === "NOT_DERIVABLE");
+  assert.deepEqual(errors, []);
+
+  const productFile = [...result.files.entries()].find(([path]) => path.endsWith("product.json"));
+  assert.ok(productFile, "product.json is emitted");
+  const product = JSON.parse(String(productFile[1])) as {
+    product: { body: { kind: string; provenance: string }[] };
+  };
+  assert.equal(product.product.body.length, 2);
+  assert.ok(product.product.body.every((b) => b.kind === "prose" && b.provenance === "GUIDANCE"));
+});

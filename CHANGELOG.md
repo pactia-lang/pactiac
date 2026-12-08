@@ -6,6 +6,18 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Altitude 0 compiles** — a product with only prose and no `module` is a complete program (was `Lower requires at least one module`). Emits `product` with an empty `modules` list.
+- **Failed compiles exit 1** — `pactiac compile` now exits non-zero when there are errors and always prints `error:` / `warning:` lines to stderr. Previously it exited 0 and printed errors only with `--report`, so CI steps passed while compiling nothing.
+- **Provenance summary counts IR facts** — the summary (now "Provenance of IR facts") counts provenance labels in the emitted slices. It previously counted diagnostics, so a clean build always showed zeros.
+- **Hyphenated symbols in unused-import checks** — `#rust-stack` (and any `-` name) is no longer reported as never referenced when used; symbols named in import statements no longer count as uses.
+- **CI relay monolith fixture** — `test/fixtures/kernel` now has `pactia.toml` + `pactia.lock`; the CI step had been failing silently with 33 errors.
+
+### Changed
+
+- `--report` is accepted but no longer needed; diagnostics always print.
+
 ### Added
 
 - **Package import resolution (1.3)** — package `index.pactia` files MAY use `import @pkg` to declare symbol dependencies. Compiler resolves them transitively via BFS walk of vendored packages.

@@ -9,6 +9,7 @@ import {
   parseSerializationFormat,
 } from "./domain/serialization-format.js";
 import { emitYaml } from "./adapters/yaml-emitter.js";
+import { countIrProvenance } from "./application/provenance-report.js";
 
 interface CliArgs {
   readonly command: string;
@@ -63,22 +64,26 @@ function parseArgs(argv: string[]): CliArgs {
   return { command, input, workspace, output, report, provenance, stopAfter, format };
 }
 
-function printProvenanceSummary(diagnostics: CompileResult["diagnostics"]): void {
-  const counts = new Map<Provenance, number>();
-  for (const d of diagnostics) counts.set(d.provenance, (counts.get(d.provenance) ?? 0) + 1);
-  process.stdout.write("\nProvenance summary:\n");
+function printProvenanceSummary(files: CompileResult["files"]): void {
+  const counts = countIrProvenance(files);
+  process.stdout.write("\nProvenance of IR facts:\n");
   for (const provenance of Object.values(Provenance)) {
+    if (provenance === Provenance.NotDerivable) continue;
     process.stdout.write(`  ${provenance.padEnd(14)} ${counts.get(provenance) ?? 0}\n`);
   }
 }
 
-function printNotDerivable(diagnostics: CompileResult["diagnostics"]): void {
-  const gaps = diagnostics.filter((d) => d.provenance === Provenance.NotDerivable);
-  if (gaps.length === 0) return;
-  process.stdout.write("\nNOT_DERIVABLE (invented by any hand-authored golden):\n");
-  for (const gap of gaps) {
-    process.stdout.write(`  - ${gap.target}: ${gap.message}\n`);
+/** Errors surface as NOT_DERIVABLE gaps; everything else is a warning. */
+function printDiagnostics(diagnostics: CompileResult["diagnostics"]): number {
+  const errors = diagnostics.filter((d) => d.provenance === Provenance.NotDerivable);
+  const warnings = diagnostics.filter((d) => d.provenance !== Provenance.NotDerivable);
+  for (const w of warnings) process.stderr.write(`warning: ${w.message}\n`);
+  for (const e of errors) process.stderr.write(`error: ${e.message}\n`);
+  if (errors.length > 0) {
+    process.stderr.write(`\n${errors.length} error(s); no IR was written.\n`);
   }
+
+  return errors.length;
 }
 
 function serializeContent(
@@ -148,8 +153,12 @@ function runCompile(args: CliArgs): void {
     process.stdout.write(`wrote provenance report ${args.provenance}\n`);
   }
 
-  printProvenanceSummary(result.diagnostics);
-  if (args.report) printNotDerivable(result.diagnostics);
+  const errorCount = printDiagnostics(result.diagnostics);
+  if (errorCount > 0) {
+    process.exitCode = 1;
+    return;
+  }
+  printProvenanceSummary(result.files);
 }
 
 function main(): void {

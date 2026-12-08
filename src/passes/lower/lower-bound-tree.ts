@@ -105,12 +105,8 @@ class BoundTreeLowerer {
       }
     }
 
-    if (this.modules.length === 0) {
-      this.diagnostics.push(
-        createDiagnostic(DiagnosticCode.ParseError, "Lower requires at least one module"),
-      );
-    }
-
+    // Altitude 0: a product with only prose and no modules is a complete,
+    // legal program. It lowers to product.body with no module slices.
     return {
       manifest: {
         manifest: {
