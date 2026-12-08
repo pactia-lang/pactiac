@@ -19,9 +19,13 @@ fi
 
 export PACTIA_VENDOR_ROOT="$root/test/fixtures/packages"
 
-"$binary" compile -w "$root/test/fixtures/workspace/relay" -o "$out_dir"
+# Default output is YAML.
+"$binary" compile -w "$root/test/fixtures/workspace/relay" -o "$out_dir/yaml"
+test -f "$out_dir/yaml/input/manifest.yaml"
+test -f "$out_dir/yaml/input/product.yaml"
 
-test -f "$out_dir/input/manifest.json"
-test -f "$out_dir/input/product.json"
+"$binary" compile -w "$root/test/fixtures/workspace/relay" -o "$out_dir/json" --json
+test -f "$out_dir/json/input/manifest.json"
+test -f "$out_dir/json/input/product.json"
 
 echo "smoke-binary: OK ($binary)"
