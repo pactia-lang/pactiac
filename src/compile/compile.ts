@@ -7,6 +7,7 @@ import { detectPactiaVersion } from "./version.js";
 import { compileSource } from "../application/compile-source.js";
 import { discoverWorkspace } from "../frontend/workspace/discover.js";
 import { mergeWorkspaceSources } from "../frontend/workspace/merge.js";
+import { createSourceLocator } from "../frontend/workspace/source-locator.js";
 
 export interface CompileResult {
   /** Relative output paths under the IR workspace root. */
@@ -52,6 +53,7 @@ export function compileWorkspace(workspaceRoot: string): CompileResult {
     workspaceRoot: root,
     entryFile: merged.entry,
     assemblyDiagnostics: merged.diagnostics,
+    locate: createSourceLocator(root, merged.source),
   });
 }
 

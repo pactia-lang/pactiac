@@ -6,6 +6,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## [Unreleased]
 
+### Added
+
+- **Diagnostics name the `.pactia` file and line**: `error: fragments/order.service.pactia:24: Unknown tag '@bogus_tag'`. `ProvenanceGap` has an optional `location` (workspace-relative file, line), also in the `--provenance` report. Workspace merging has no line map, so the compiler maps merged lines back by content: unique lines map exactly, repeated lines follow the nearest unique line in the same file, and structural lines are not mapped. A location is either right or absent.
+
 ### Fixed
 
 - **Altitude 0 compiles** — a product with only prose and no `module` is a complete program (was `Lower requires at least one module`). Emits `product` with an empty `modules` list.

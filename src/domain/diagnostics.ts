@@ -50,4 +50,6 @@ export interface ProvenanceGap {
   readonly provenance: import("./provenance.js").Provenance;
   readonly target: string;
   readonly message: string;
+  /** Where the problem is, when it can be traced to a `.pactia` line (workspace-relative file). */
+  readonly location?: { readonly file: string; readonly line: number };
 }
